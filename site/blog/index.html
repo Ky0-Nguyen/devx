@@ -39,6 +39,38 @@
   </p>
 
   <div class="posts">
+    <a class="post" href="inspect-a-release-build/">
+      <div class="date">2026-11-28</div>
+      <h2><span lang="en">Inspecting a release build’s network calls</span><span lang="vi">Xem request của bản release</span></h2>
+      <p>
+        <span lang="en">A release build runs no debugger, so network inspectors have nothing to attach to. One line in the app, and every fetch and XMLHttpRequest shows up in DevX with headers, bodies and GraphQL operations.</span>
+        <span lang="vi">Bản release không chạy debugger, nên công cụ xem network không có gì để gắn vào. Thêm một dòng trong app, mọi fetch và XMLHttpRequest hiện trong DevX kèm headers, body và operation GraphQL.</span>
+      </p>
+    </a>
+    <a class="post" href="why-the-request-body-is-empty/">
+      <div class="date">2026-11-28</div>
+      <h2><span lang="en">Why the request body is empty</span><span lang="vi">Vì sao request body bị trống</span></h2>
+      <p>
+        <span lang="en">“[Preview unavailable]” is 21 bytes React Native sends instead of a body. When it does that, read from React Native’s source, and every other reason a body goes missing.</span>
+        <span lang="vi">“[Preview unavailable]” là 21 byte React Native gửi thay cho body. Khi nào nó làm vậy, đọc từ mã nguồn React Native, và mọi lý do khác khiến body biến mất.</span>
+      </p>
+    </a>
+    <a class="post" href="graphql-in-inspect/">
+      <div class="date">2026-11-28</div>
+      <h2><span lang="en">Every GraphQL request goes to /graphql</span><span lang="vi">Mọi request GraphQL đều tới /graphql</span></h2>
+      <p>
+        <span lang="en">Same URL, same 200, even for the ones that failed. DevX names each request by its operation, shows the document and variables, and lists the errors a server put inside a 200.</span>
+        <span lang="vi">Cùng URL, cùng 200, kể cả request thất bại. DevX đặt tên mỗi request theo operation, hiện document và variables, và liệt kê lỗi mà server để trong response 200.</span>
+      </p>
+    </a>
+    <a class="post" href="browserstack-upload-once/">
+      <div class="date">2026-11-28</div>
+      <h2><span lang="en">Upload the build once</span><span lang="vi">Upload bản build một lần</span></h2>
+      <p>
+        <span lang="en">BrowserStack keeps an upload for 30 days; DevX now does too. Reusing builds, pairing App Automate and App Live uploads when every React Native build is “app-release.apk 1.0”, and taking a bs:// URL from CI.</span>
+        <span lang="vi">BrowserStack giữ bản upload 30 ngày; giờ DevX cũng vậy. Dùng lại bản build, ghép bản upload App Automate với App Live khi bản build React Native nào cũng là “app-release.apk 1.0”, và nhận bs:// URL từ CI.</span>
+      </p>
+    </a>
     <a class="post" href="zero-issues-is-not-a-result/">
       <div class="date">2026-10-16</div>
       <h2><span lang="en">“0 issues” is not a result</span><span lang="vi">“0 issues” chưa phải là một kết quả</span></h2>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-title-en="Why the request body is empty · DevX blog" data-title-vi="Vì sao request body bị trống · DevX blog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why the request body is empty · DevX blog</title>
+<meta name="description" content="A GraphQL POST shows a 21-byte body that reads [Preview unavailable]. That string comes from React Native, not from the inspector. What each runtime sends in place of a body, read from React Native's source, and how DevX says which case you are looking at.">
+<meta property="og:title" content="Why the request body is empty">
+<meta property="og:description" content="[Preview unavailable] is 21 bytes React Native sends instead of a body. Here is when it does that, and the other reasons a body goes missing.">
+<meta property="og:image" content="https://ky0-nguyen.github.io/devx/blog/media/preview-unavailable.jpg">
+<meta property="og:type" content="article">
+<meta name="author" content="Tuan Nguyen, Technical Lead, Yum! Brands">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090c0a'/%3E%3Crect x='7' y='8' width='4' height='16' fill='%234fee78'/%3E%3Crect x='14' y='13' width='4' height='11' fill='%234fee78' opacity='.7'/%3E%3Crect x='21' y='17' width='4' height='7' fill='%234fee78' opacity='.45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../blog.css">
+</head>
+<body>
+
+<nav>
+  <div class="bar">
+    <a class="logo" href="../../"><i></i>DEVX</a>
+    <div class="links">
+      <a href="../" aria-current="page">Blog</a>
+      <a class="wide" href="../../#install"><span lang="en">Install</span><span lang="vi">Cài đặt</span></a>
+      <a class="wide" href="https://github.com/Ky0-Nguyen/devx">GitHub</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="vi" aria-pressed="false">VI</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<article>
+  <div class="eyebrow"><span lang="en">DevX 0.6.2 – 0.6.3</span><span lang="vi">DevX 0.6.2 – 0.6.3</span></div>
+  <h1><span lang="en">Why the request body is empty</span><span lang="vi">Vì sao request body bị trống</span></h1>
+  <p class="dek">
+    <span lang="en">The bug report was a screenshot: a GraphQL POST, status 200, and a request body of <code>text · 21 B</code> that read <code>[Preview unavailable]</code>. It looked like the inspector had cut the body off. It had not. Those 21 characters are exactly what React Native sent.</span>
+    <span lang="vi">Báo lỗi là một ảnh chụp: một request GraphQL POST, status 200, và request body <code>text · 21 B</code> với nội dung <code>[Preview unavailable]</code>. Trông như công cụ đã cắt mất body. Không phải. 21 ký tự đó chính là thứ React Native đã gửi.</span>
+  </p>
+  <div class="meta"><strong>Tuan Nguyen</strong> · Technical Lead, Yum! Brands · 2026-11-28 · <span lang="en">5 min read</span><span lang="vi">5 phút đọc</span></div>
+
+  <h2><span lang="en">Nobody asks for a request body</span><span lang="vi">Không ai “hỏi” request body</span></h2>
+  <p>
+    <span lang="en">A response body is fetched: the debugger asks for it with <code>Network.getResponseBody</code> after the response arrives. A request body is not. It travels inside <code>Network.requestWillBeSent</code> as <code>postData</code>, written by the runtime at the moment the request starts. If the runtime writes nothing, or writes a placeholder, there is no second chance. React Native implements no <code>Network.getRequestPostData</code>, so the real body cannot be asked for afterwards.</span>
+    <span lang="vi">Response body thì được lấy về: debugger hỏi bằng <code>Network.getResponseBody</code> sau khi có response. Request body thì không. Nó đi kèm trong <code>Network.requestWillBeSent</code> dưới dạng <code>postData</code>, do runtime ghi vào ngay lúc request bắt đầu. Nếu runtime không ghi gì, hoặc ghi một chuỗi thay thế, thì không có cơ hội thứ hai. React Native không cài <code>Network.getRequestPostData</code>, nên không thể hỏi lại body thật sau đó.</span>
+  </p>
+  <p>
+    <span lang="en">That is why DevX used to say “not captured” here, and why that was the wrong sentence: it read as DevX’s failure, when the body was never sent to anyone.</span>
+    <span lang="vi">Vì vậy trước đây DevX ghi “not captured” ở chỗ này, và đó là câu sai: nó đọc như lỗi của DevX, trong khi body chưa từng được gửi cho ai.</span>
+  </p>
+
+  <h2><span lang="en">When React Native sends “[Preview unavailable]”</span><span lang="vi">Khi nào React Native gửi “[Preview unavailable]”</span></h2>
+  <p>
+    <span lang="en">Read from React Native 0.85 and 0.86’s own source, the placeholder has two origins:</span>
+    <span lang="vi">Đọc từ chính mã nguồn React Native 0.85 và 0.86, chuỗi thay thế này có hai nguồn:</span>
+  </p>
+  <ul>
+    <li><span lang="en"><strong>iOS</strong> (<code>RCTInspectorNetworkReporter.mm</code>): the body bytes are not valid UTF-8. A gzip body with <code>Content-Encoding: gzip</code> is decompressed first, so the usual causes are binary bodies and bodies compressed some other way.</span><span lang="vi"><strong>iOS</strong> (<code>RCTInspectorNetworkReporter.mm</code>): các byte của body không phải UTF-8 hợp lệ. Body gzip có <code>Content-Encoding: gzip</code> được giải nén trước, nên nguyên nhân thường gặp là body nhị phân hoặc body được nén theo cách khác.</span></li>
+    <li><span lang="en"><strong>Android</strong> (<code>NetworkEventUtil.kt</code>): the body can be read only once, such as a file or stream sent from a URI, or reading it failed. Reading a one-shot body for the debugger would drain it and break the real upload, so React Native sends the placeholder instead. 0.86 also checks each part of a multipart body.</span><span lang="vi"><strong>Android</strong> (<code>NetworkEventUtil.kt</code>): body chỉ đọc được một lần, như file hay stream gửi từ một URI, hoặc đọc body bị lỗi. Đọc một body chỉ-đọc-một-lần cho debugger sẽ làm cạn nó và hỏng lần upload thật, nên React Native gửi chuỗi thay thế. Bản 0.86 còn kiểm tra từng phần của body multipart.</span></li>
+  </ul>
+  <p>
+    <span lang="en">A JSON string from <code>fetch</code>, axios or Apollo is neither. So when a GraphQL request shows the placeholder, something in the app turned the body into bytes before sending it: compression in a link or middleware, or a <code>Blob</code> or <code>ArrayBuffer</code> body. That is where to look, and the inspector cannot fix it from the outside.</span>
+    <span lang="vi">Một chuỗi JSON từ <code>fetch</code>, axios hay Apollo không thuộc trường hợp nào ở trên. Vậy khi một request GraphQL hiện chuỗi thay thế, thì có thứ gì đó trong app đã biến body thành bytes trước khi gửi: nén trong một link hay middleware, hoặc body dạng <code>Blob</code> hay <code>ArrayBuffer</code>. Đó là chỗ cần tìm, và công cụ đứng ngoài không sửa được.</span>
+  </p>
+  <figure>
+    <img src="../media/preview-unavailable.jpg" alt="DevX Inspect detail for a POST whose request body is labelled withheld by React Native, with an explanation of the placeholder and the request's Content-Encoding, deflate." width="652" height="430" loading="lazy">
+    <figcaption>
+      <span lang="en">How DevX 0.6.3 shows it. Reproduced by sending React Native’s placeholder to DevX, with a <code>Content-Encoding: deflate</code> header; DevX names the encoding because it is usually the cause.</span>
+      <span lang="vi">Cách DevX 0.6.3 hiển thị. Tái hiện bằng cách gửi chuỗi thay thế của React Native tới DevX, kèm header <code>Content-Encoding: deflate</code>; DevX nêu tên kiểu nén vì đó thường là nguyên nhân.</span>
+    </figcaption>
+  </figure>
+
+  <h2><span lang="en">Every reason a body goes missing</span><span lang="vi">Mọi lý do khiến body biến mất</span></h2>
+  <p>
+    <span lang="en">The placeholder is one case. DevX now tells all of them apart, because each has a different fix:</span>
+    <span lang="vi">Chuỗi thay thế chỉ là một trường hợp. DevX giờ phân biệt tất cả, vì mỗi trường hợp có cách xử lý khác nhau:</span>
+  </p>
+  <div class="table">
+  <table>
+    <thead><tr><th><span lang="en">What DevX shows</span><span lang="vi">DevX ghi</span></th><th><span lang="en">What happened</span><span lang="vi">Chuyện gì đã xảy ra</span></th><th><span lang="en">What to do</span><span lang="vi">Làm gì</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">not seen</span><span lang="vi">không thấy</span></td><td><span lang="en">The request began before DevX attached; only its response was seen.</span><span lang="vi">Request bắt đầu trước khi DevX gắn vào; chỉ thấy response.</span></td><td><span lang="en">Start watching, then do what sends it.</span><span lang="vi">Bấm theo dõi trước, rồi mới thao tác.</span></td></tr>
+      <tr><td><span lang="en">withheld by React Native</span><span lang="vi">React Native không gửi</span></td><td><span lang="en">The 21-byte placeholder, above.</span><span lang="vi">Chuỗi thay thế 21 byte ở trên.</span></td><td><span lang="en">Find what turns the body into bytes.</span><span lang="vi">Tìm thứ biến body thành bytes.</span></td></tr>
+      <tr><td><span lang="en">not sent by the app</span><span lang="vi">app không gửi</span></td><td><span lang="en">No body was reported. With a Content-Length, DevX says how many bytes were really sent.</span><span lang="vi">Không có body nào được báo. Nếu có Content-Length, DevX ghi số byte thật đã gửi.</span></td><td><span lang="en">Older React Native (before 0.81 on iOS, 0.83 on Android), or a non-text body.</span><span lang="vi">React Native cũ (trước 0.81 trên iOS, 0.83 trên Android), hoặc body không phải text.</span></td></tr>
+      <tr><td><span lang="en">not sent by the app</span><span lang="vi">app không gửi</span></td><td><span lang="en">React Native before 0.83 on Android sent the name of OkHttp’s body object, like <code>okhttp3.RequestBody…@5f3a1c2</code>.</span><span lang="vi">React Native trước 0.83 trên Android gửi tên object body của OkHttp, kiểu <code>okhttp3.RequestBody…@5f3a1c2</code>.</span></td><td><span lang="en">Upgrade to 0.83 or later.</span><span lang="vi">Nâng lên 0.83 trở lên.</span></td></tr>
+      <tr><td><span lang="en">none</span><span lang="vi">không có</span></td><td><span lang="en">GET, HEAD or OPTIONS. A GraphQL GET puts the query in the URL.</span><span lang="vi">GET, HEAD hoặc OPTIONS. GraphQL dạng GET đặt query trên URL.</span></td><td><span lang="en">Nothing is missing.</span><span lang="vi">Không thiếu gì cả.</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2><span lang="en">What we checked</span><span lang="vi">Những gì đã kiểm chứng</span></h2>
+  <p>
+    <span lang="en">On a real Expo 57 / React Native 0.86 app on the iOS simulator, a GraphQL POST sent with <code>fetch</code>, <code>XMLHttpRequest</code> (axios) or <code>FormData</code> carries its body to DevX in full. A body that is plain text is never the problem. When it is missing, the table above says why, and the placeholder is never again shown as if the app had posted those 21 characters.</span>
+    <span lang="vi">Trên một app Expo 57 / React Native 0.86 thật chạy trên simulator iOS, request GraphQL POST gửi bằng <code>fetch</code>, <code>XMLHttpRequest</code> (axios) hay <code>FormData</code> đều mang đủ body tới DevX. Body là text thuần không bao giờ là vấn đề. Khi body bị thiếu, bảng trên cho biết vì sao, và chuỗi thay thế không còn bị hiển thị như thể app đã gửi đúng 21 ký tự đó.</span>
+  </p>
+  <p>
+    <span lang="en">If you need the body anyway, and your build is a release build, the SDK route reads it in JavaScript before React Native’s networking sees it: see <a href="../inspect-a-release-build/">Inspecting a release build’s network calls</a>.</span>
+    <span lang="vi">Nếu vẫn cần xem body, và bản build là bản release, thì đường SDK đọc nó trong JavaScript trước khi tầng network của React Native nhận: xem bài <a href="../inspect-a-release-build/">Xem request của bản release</a>.</span>
+  </p>
+
+  <div class="next">
+    <p>
+      <span lang="en">DevX is free and open source (MIT), for Apple Silicon Macs on macOS 14 or newer.</span>
+      <span lang="vi">DevX miễn phí và mã nguồn mở (MIT), cho máy Mac Apple Silicon chạy macOS 14 trở lên.</span>
+    </p>
+    <a class="btn solid" href="../../#install"><span lang="en">Install DevX</span><span lang="vi">Cài DevX</span></a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <span>DevX · MIT License</span>
+  <span><a href="../../">ky0-nguyen.github.io/devx</a> · <a href="https://github.com/Ky0-Nguyen/devx">GitHub</a></span>
+</footer>
+<script src="../lang.js"></script>
+</body>
+</html>

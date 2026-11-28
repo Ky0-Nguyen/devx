@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-title-en="Every GraphQL request goes to /graphql · DevX blog" data-title-vi="Mọi request GraphQL đều tới /graphql · DevX blog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every GraphQL request goes to /graphql · DevX blog</title>
+<meta name="description" content="In a network list, every GraphQL request has the same URL and most have status 200, even the ones that failed. DevX 0.6.2 reads the operation out of however the request was sent and names the row by it.">
+<meta property="og:title" content="Every GraphQL request goes to /graphql">
+<meta property="og:description" content="DevX names each request by its GraphQL operation, shows the document and variables, and lists the errors a server put inside a 200.">
+<meta property="og:image" content="https://ky0-nguyen.github.io/devx/blog/media/graphql-section.jpg">
+<meta property="og:type" content="article">
+<meta name="author" content="Tuan Nguyen, Technical Lead, Yum! Brands">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090c0a'/%3E%3Crect x='7' y='8' width='4' height='16' fill='%234fee78'/%3E%3Crect x='14' y='13' width='4' height='11' fill='%234fee78' opacity='.7'/%3E%3Crect x='21' y='17' width='4' height='7' fill='%234fee78' opacity='.45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../blog.css">
+</head>
+<body>
+
+<nav>
+  <div class="bar">
+    <a class="logo" href="../../"><i></i>DEVX</a>
+    <div class="links">
+      <a href="../" aria-current="page">Blog</a>
+      <a class="wide" href="../../#install"><span lang="en">Install</span><span lang="vi">Cài đặt</span></a>
+      <a class="wide" href="https://github.com/Ky0-Nguyen/devx">GitHub</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="vi" aria-pressed="false">VI</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<article>
+  <div class="eyebrow"><span lang="en">DevX 0.6.2</span><span lang="vi">DevX 0.6.2</span></div>
+  <h1><span lang="en">Every GraphQL request goes to /graphql</span><span lang="vi">Mọi request GraphQL đều tới /graphql</span></h1>
+  <p class="dek">
+    <span lang="en">Open a network list for a GraphQL app and every row reads <code>POST /graphql 200</code>. The list cannot tell you which call loaded the menu and which one failed to add to cart. DevX 0.6.2 reads the operation out of the request, however it was sent.</span>
+    <span lang="vi">Mở danh sách network của một app GraphQL, dòng nào cũng là <code>POST /graphql 200</code>. Danh sách đó không cho biết request nào tải menu và request nào thêm vào giỏ thất bại. DevX 0.6.2 đọc operation ra từ request, dù nó được gửi theo cách nào.</span>
+  </p>
+  <div class="meta"><strong>Tuan Nguyen</strong> · Technical Lead, Yum! Brands · 2026-11-28 · <span lang="en">4 min read</span><span lang="vi">4 phút đọc</span></div>
+
+  <h2><span lang="en">Two problems with one URL</span><span lang="vi">Hai vấn đề của một URL duy nhất</span></h2>
+  <p>
+    <span lang="en">The first is identity. REST puts the meaning in the path; GraphQL puts it in the body. A list of identical URLs is a list you have to open row by row. The second is status. A GraphQL server usually answers 200 even when the operation failed, and puts the failure in an <code>errors</code> array. A green 200 next to a failed mutation is worse than no status at all.</span>
+    <span lang="vi">Vấn đề đầu là nhận diện. REST đặt ý nghĩa trong đường dẫn; GraphQL đặt nó trong body. Một danh sách toàn URL giống nhau là danh sách phải mở từng dòng một. Vấn đề thứ hai là status. Server GraphQL thường trả 200 kể cả khi operation thất bại, và để lỗi trong mảng <code>errors</code>. Một số 200 màu xanh cạnh một mutation thất bại còn tệ hơn không có status.</span>
+  </p>
+
+  <h2><span lang="en">What Inspect shows now</span><span lang="vi">Inspect giờ hiển thị gì</span></h2>
+  <ul>
+    <li><span lang="en"><strong>Rows named by operation</strong>: <code>query GetMenu</code>, <code>mutation AddToCart</code>, or <code>3 operations</code> for a batch. Search finds them by name too.</span><span lang="vi"><strong>Mỗi dòng mang tên operation</strong>: <code>query GetMenu</code>, <code>mutation AddToCart</code>, hoặc <code>3 operations</code> với batch. Ô tìm kiếm cũng tìm theo tên này.</span></li>
+    <li><span lang="en"><strong>A GraphQL section</strong> in the detail pane, open by default: the document with its own line breaks instead of one long JSON string full of <code>\n</code>, and the variables exactly as sent. <code>1.0</code> stays <code>1.0</code>.</span><span lang="vi"><strong>Mục GraphQL</strong> trong khung chi tiết, mở sẵn: document giữ nguyên xuống dòng thay vì một chuỗi JSON dài đầy <code>\n</code>, và variables đúng như đã gửi. <code>1.0</code> vẫn là <code>1.0</code>.</span></li>
+    <li><span lang="en"><strong>Errors inside a 200</strong>, listed with the words “although its status says success”. A 4xx or 5xx with errors is listed without that phrase, because there the status already says it.</span><span lang="vi"><strong>Lỗi nằm trong response 200</strong>, được liệt kê kèm câu “although its status says success” (dù status báo thành công). Response 4xx hay 5xx có lỗi thì không kèm câu đó, vì status đã nói rồi.</span></li>
+  </ul>
+  <figure>
+    <img src="../media/graphql-section.jpg" alt="The GraphQL section of DevX Inspect for a mutation named AddToCart: the document, the variables item 42 and qty 2, and one error, Item 42 is out of stock, listed although the status was 200." width="652" height="500" loading="lazy">
+    <figcaption>
+      <span lang="en">The row says <code>mutation AddToCart</code>, the status says 200, and the section underneath says the mutation failed.</span>
+      <span lang="vi">Dòng ghi <code>mutation AddToCart</code>, status ghi 200, và mục bên dưới cho biết mutation đã thất bại.</span>
+    </figcaption>
+  </figure>
+
+  <h2><span lang="en">However it is sent</span><span lang="vi">Gửi theo cách nào cũng đọc được</span></h2>
+  <p>
+    <span lang="en">There is no single wire format for GraphQL, so DevX reads all the common ones:</span>
+    <span lang="vi">GraphQL không có một định dạng truyền duy nhất, nên DevX đọc tất cả các kiểu phổ biến:</span>
+  </p>
+  <div class="table">
+  <table>
+    <thead><tr><th><span lang="en">Sent as</span><span lang="vi">Gửi dạng</span></th><th><span lang="en">Typical client</span><span lang="vi">Client thường gặp</span></th><th><span lang="en">What DevX reads</span><span lang="vi">DevX đọc gì</span></th></tr></thead>
+    <tbody>
+      <tr><td>POST JSON</td><td>Apollo, urql, graphql-request, Relay, fetch, axios</td><td><code>query</code>, <code>operationName</code>, <code>variables</code></td></tr>
+      <tr><td><span lang="en">JSON array</span><span lang="vi">Mảng JSON</span></td><td><span lang="en">batching links</span><span lang="vi">batch link</span></td><td><span lang="en">every operation in it</span><span lang="vi">mọi operation trong đó</span></td></tr>
+      <tr><td>GET</td><td><span lang="en">CDN-cached queries</span><span lang="vi">query được cache qua CDN</span></td><td><span lang="en">the same fields from the query string</span><span lang="vi">các trường tương tự từ query string</span></td></tr>
+      <tr><td><span lang="en">Persisted query</span><span lang="vi">Persisted query</span></td><td>Apollo APQ</td><td><span lang="en">the hash, said to be a hash</span><span lang="vi">mã hash, và nói rõ đó là hash</span></td></tr>
+      <tr><td>multipart</td><td><span lang="en">file uploads</span><span lang="vi">upload file</span></td><td><span lang="en">the <code>operations</code> part</span><span lang="vi">phần <code>operations</code></span></td></tr>
+      <tr><td><code>application/graphql</code></td><td><span lang="en">raw document</span><span lang="vi">document thuần</span></td><td><span lang="en">the body itself</span><span lang="vi">chính body</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    <span lang="en">A persisted query is a good example of not guessing. With Apollo’s automatic persisted queries the app sends only a SHA-256 hash because the server already has the document. DevX shows the hash and says “only the hash was sent: the server already has the document”, rather than an empty document that looks like a broken request.</span>
+    <span lang="vi">Persisted query là ví dụ rõ cho việc không đoán. Với automatic persisted queries của Apollo, app chỉ gửi mã hash SHA-256 vì server đã có document. DevX hiện mã hash và ghi “chỉ gửi mã hash vì server đã có sẵn query”, thay vì một document trống trông như request bị hỏng.</span>
+  </p>
+
+  <h2><span lang="en">Not every <code>query</code> is GraphQL</span><span lang="vi">Không phải trường <code>query</code> nào cũng là GraphQL</span></h2>
+  <p>
+    <span lang="en">A search API that posts <code>{"query":"shoes"}</code> is not a GraphQL request, and labelling it <code>query (anonymous)</code> would be wrong. DevX only treats a body as GraphQL when the text looks like a document: braces, and a definition it can find at the top level. It scans past strings, block strings, comments, and arguments that happen to be called <code>query</code>. An array where one element is not an operation is not a batch.</span>
+    <span lang="vi">Một API tìm kiếm gửi <code>{"query":"shoes"}</code> không phải request GraphQL, và gắn nhãn <code>query (anonymous)</code> cho nó là sai. DevX chỉ coi body là GraphQL khi nội dung trông giống một document: có ngoặc nhọn, và có một định nghĩa tìm thấy ở cấp ngoài cùng. Nó bỏ qua chuỗi, block string, comment, và cả những argument tình cờ tên là <code>query</code>. Một mảng có phần tử không phải operation thì không phải batch.</span>
+  </p>
+  <p>
+    <span lang="en">All of this works on a debug build through Metro, and since 0.6.4 on a release build through the SDK’s <code>trackNetwork()</code>.</span>
+    <span lang="vi">Tất cả những điều này chạy với bản debug qua Metro, và từ 0.6.4 với cả bản release qua <code>trackNetwork()</code> của SDK.</span>
+  </p>
+
+  <div class="next">
+    <p>
+      <span lang="en">DevX is free and open source (MIT), for Apple Silicon Macs on macOS 14 or newer.</span>
+      <span lang="vi">DevX miễn phí và mã nguồn mở (MIT), cho máy Mac Apple Silicon chạy macOS 14 trở lên.</span>
+    </p>
+    <a class="btn solid" href="../../#install"><span lang="en">Install DevX</span><span lang="vi">Cài DevX</span></a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <span>DevX · MIT License</span>
+  <span><a href="../../">ky0-nguyen.github.io/devx</a> · <a href="https://github.com/Ky0-Nguyen/devx">GitHub</a></span>
+</footer>
+<script src="../lang.js"></script>
+</body>
+</html>
