@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-title-en="Inspecting a release build’s network calls · DevX blog" data-title-vi="Xem request của bản release · DevX blog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inspecting a release build’s network calls · DevX blog</title>
+<meta name="description" content="A React Native release build runs no debugger, so network inspectors have nothing to attach to. DevX 0.6.4 adds trackNetwork(): one line in the app, and every fetch and XMLHttpRequest shows up with headers, bodies and GraphQL operations.">
+<meta property="og:title" content="Inspecting a release build’s network calls">
+<meta property="og:description" content="One line in the app, and a release build’s requests show up in DevX with headers, bodies and GraphQL operations.">
+<meta property="og:image" content="https://ky0-nguyen.github.io/devx/blog/media/release-inspect.jpg">
+<meta property="og:type" content="article">
+<meta name="author" content="Tuan Nguyen, Technical Lead, Yum! Brands">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090c0a'/%3E%3Crect x='7' y='8' width='4' height='16' fill='%234fee78'/%3E%3Crect x='14' y='13' width='4' height='11' fill='%234fee78' opacity='.7'/%3E%3Crect x='21' y='17' width='4' height='7' fill='%234fee78' opacity='.45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../blog.css">
+</head>
+<body>
+
+<nav>
+  <div class="bar">
+    <a class="logo" href="../../"><i></i>DEVX</a>
+    <div class="links">
+      <a href="../" aria-current="page">Blog</a>
+      <a class="wide" href="../../#install"><span lang="en">Install</span><span lang="vi">Cài đặt</span></a>
+      <a class="wide" href="https://github.com/Ky0-Nguyen/devx">GitHub</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="vi" aria-pressed="false">VI</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<article>
+  <div class="eyebrow"><span lang="en">DevX 0.6.4</span><span lang="vi">DevX 0.6.4</span></div>
+  <h1><span lang="en">Inspecting a release build’s network calls</span><span lang="vi">Xem request của bản release</span></h1>
+  <p class="dek">
+    <span lang="en">Every React Native network inspector reads the debugger, and a release build runs none. So the build that behaves differently, the one QA and staging actually use, is the one you cannot look inside. DevX 0.6.4 adds a way in: one line in the app.</span>
+    <span lang="vi">Mọi công cụ xem network của React Native đều đọc qua debugger, mà bản release thì không chạy debugger. Vậy nên đúng bản hay chạy khác đi, bản mà QA và staging thực sự dùng, lại là bản không nhìn vào được. DevX 0.6.4 thêm một lối vào: chỉ một dòng trong app.</span>
+  </p>
+  <div class="meta"><strong>Tuan Nguyen</strong> · Technical Lead, Yum! Brands · 2026-11-28 · <span lang="en">5 min read</span><span lang="vi">5 phút đọc</span></div>
+
+  <h2><span lang="en">Why the debug route stops at release</span><span lang="vi">Vì sao đường debug dừng ở bản release</span></h2>
+  <p>
+    <span lang="en">DevX’s Inspect tab reads a connection the app already has. A debug build connects its inspector to Metro, Metro proxies a Chrome DevTools Protocol session, and the network events, console and Redux store come out of that with nothing installed in the app. A release build has no inspector, no Metro and no session. An empty list there means there was nothing to attach to, not that the app was idle.</span>
+    <span lang="vi">Tab Inspect của DevX đọc một kết nối mà app đã có sẵn. Bản debug nối inspector của nó tới Metro, Metro chuyển tiếp một phiên Chrome DevTools Protocol, và sự kiện network, console, Redux store đều lấy ra từ đó mà không cần cài gì vào app. Bản release không có inspector, không có Metro, không có phiên nào. Danh sách trống ở đó nghĩa là không có gì để gắn vào, không phải app đang rảnh.</span>
+  </p>
+  <p>
+    <span lang="en">The question that started this was simple: “a URL alone is not enough, I need to see what was sent.” A URL, a status and a duration tell you a request happened. They do not tell you which GraphQL operation it was, what variables it carried, or that the server answered 200 with an error inside.</span>
+    <span lang="vi">Câu hỏi khởi đầu rất đơn giản: “chỉ URL thì không đủ, phải xem được đã gửi gì.” URL, status và thời gian cho biết có một request. Chúng không cho biết đó là operation GraphQL nào, mang variables gì, hay server trả 200 mà bên trong là lỗi.</span>
+  </p>
+
+  <h2><span lang="en">One line in the app</span><span lang="vi">Một dòng trong app</span></h2>
+  <p>
+    <span lang="en">DevX’s in-app SDK is one JavaScript file with no dependencies. Its new <code>trackNetwork()</code> wraps the app’s own <code>fetch</code> and <code>XMLHttpRequest</code>, so Apollo, urql, axios and plain fetch are all covered without touching a single call site:</span>
+    <span lang="vi">SDK của DevX là một file JavaScript, không phụ thuộc thư viện nào. Hàm mới <code>trackNetwork()</code> bọc chính <code>fetch</code> và <code>XMLHttpRequest</code> của app, nên Apollo, urql, axios hay fetch thuần đều được bắt mà không phải sửa chỗ gọi API nào:</span>
+  </p>
+<pre><code>import { Platform } from 'react-native';
+import { trackNetwork } from './mpi-sdk';
+
+<span class="c">// <span lang="en">only in a build made for inspecting</span><span lang="vi">chỉ trong bản build dùng để kiểm tra</span></span>
+if (process.env.EXPO_PUBLIC_DEVX_INSPECT === '1') {
+  trackNetwork({
+    endpoint: 'http://127.0.0.1:47081',
+    token: 'devx-…',
+    app: { app_identifier: 'com.example.app', platform: Platform.OS },
+  });
+}</code></pre>
+  <p>
+    <span lang="en">In DevX, <strong>Inspect › release build · SDK › listen</strong>. The panel shows the endpoint, the token and this snippet ready to copy. The port and token stay the same between launches, because a release build has them built in; a new token means a new build. On Android, run the <code>adb reverse</code> line the panel shows. The iOS simulator shares the Mac’s loopback and needs nothing.</span>
+    <span lang="vi">Trong DevX: <strong>Inspect › release build · SDK › listen</strong>. Bảng này hiện địa chỉ, token và đoạn code trên để copy. Cổng và token được giữ nguyên giữa các lần mở DevX, vì bản release đã gắn sẵn chúng khi build; đổi token thì phải build lại. Trên Android, chạy dòng <code>adb reverse</code> mà bảng hiển thị. Simulator iOS dùng chung loopback với máy Mac nên không cần gì thêm.</span>
+  </p>
+  <figure>
+    <img src="../media/release-inspect.jpg" alt="DevX Inspect with the release build source: a connected app, three requests including a GraphQL mutation, and the detail pane showing the operation, its variables and an error returned inside a 200 response." width="1500" height="950" loading="lazy">
+    <figcaption>
+      <span lang="en">A stand-in release app on this Mac sending two GraphQL requests and one that fails. The rows are named by operation, and the selected mutation shows its document, variables and the error the server put inside a 200.</span>
+      <span lang="vi">Một app giả lập bản release trên máy Mac này gửi hai request GraphQL và một request lỗi. Mỗi dòng được đặt tên theo operation, và mutation đang chọn hiện document, variables cùng lỗi mà server để trong response 200.</span>
+    </figcaption>
+  </figure>
+
+  <h2><span lang="en">What comes through</span><span lang="vi">Những gì nhận được</span></h2>
+  <p>
+    <span lang="en">The SDK sends the same Network events a debugger would have received, plus the response bodies a debugger would have asked for. DevX feeds them into the same code that assembles a debug build’s requests, so everything reads the same:</span>
+    <span lang="vi">SDK gửi đúng các sự kiện Network mà debugger lẽ ra nhận được, cộng với response body mà debugger lẽ ra sẽ hỏi. DevX đưa chúng vào cùng đoạn code ghép request của bản debug, nên mọi thứ hiển thị giống hệt:</span>
+  </p>
+  <ul>
+    <li><span lang="en">method, URL, status, duration and failures;</span><span lang="vi">method, URL, status, thời gian và request lỗi;</span></li>
+    <li><span lang="en">request and response headers;</span><span lang="vi">request headers và response headers;</span></li>
+    <li><span lang="en">request and response bodies, as text, up to 512 KB each;</span><span lang="vi">request body và response body dạng text, tối đa 512 KB mỗi body;</span></li>
+    <li><span lang="en">GraphQL operation names, documents, variables, and <code>errors</code> inside a 200;</span><span lang="vi">tên operation GraphQL, document, variables, và <code>errors</code> nằm trong response 200;</span></li>
+    <li><span lang="en">search and copy as cURL.</span><span lang="vi">tìm kiếm và copy as cURL.</span></li>
+  </ul>
+  <p>
+    <span lang="en">The same listener runs without the app: <code>mpi sdk-network --port 47081 --token &lt;token&gt;</code> prints the report in <code>mpi inspect --detail</code>’s shape when you stop it.</span>
+    <span lang="vi">Không cần mở app cũng chạy được: <code>mpi sdk-network --port 47081 --token &lt;token&gt;</code> in ra report giống <code>mpi inspect --detail</code> khi bạn dừng nó.</span>
+  </p>
+
+  <h2><span lang="en">The details that keep it honest</span><span lang="vi">Những chi tiết giữ cho nó đúng</span></h2>
+  <ul>
+    <li><span lang="en"><strong>It records only while DevX listens.</strong> Until then the SDK asks every few seconds whether DevX is there and records nothing. When DevX stops, whatever was waiting to be sent is discarded, not saved for later.</span><span lang="vi"><strong>Chỉ ghi khi DevX đang lắng nghe.</strong> Trước đó SDK cứ vài giây hỏi xem DevX có ở đó không và không ghi gì. Khi DevX dừng, những gì đang chờ gửi bị bỏ đi, không giữ lại cho lần sau.</span></li>
+    <li><span lang="en"><strong>One fetch is one row.</strong> React Native’s <code>fetch</code> is built on <code>XMLHttpRequest</code>. Wrapping both naively records every call twice; the SDK knows which XHR a fetch created and skips it, and it never records its own sends to DevX.</span><span lang="vi"><strong>Một fetch là một dòng.</strong> <code>fetch</code> của React Native được xây trên <code>XMLHttpRequest</code>. Bọc cả hai một cách ngây thơ sẽ ghi mỗi request hai lần; SDK biết XHR nào do fetch tạo ra và bỏ qua nó, và không bao giờ ghi lại request của chính nó gửi tới DevX.</span></li>
+    <li><span lang="en"><strong>Requests go through untouched.</strong> The wrappers never throw into the app; a failure inside the tracker loses a record, never a request. <code>stop()</code> puts <code>fetch</code> and <code>XMLHttpRequest</code> back.</span><span lang="vi"><strong>Request đi qua nguyên vẹn.</strong> Phần bọc không bao giờ ném lỗi vào app; nếu tracker lỗi thì mất một bản ghi, không mất request. <code>stop()</code> trả lại <code>fetch</code> và <code>XMLHttpRequest</code> như cũ.</span></li>
+    <li><span lang="en"><strong>Loopback and a token.</strong> The listener binds 127.0.0.1 only and every request must carry the token. That is also why a physical iPhone cannot reach it: there is no wireless path, on purpose.</span><span lang="vi"><strong>Chỉ loopback, có token.</strong> DevX chỉ nghe trên 127.0.0.1 và mọi request phải kèm token. Đó cũng là lý do iPhone thật không kết nối được: không có đường không dây, cố ý như vậy.</span></li>
+  </ul>
+
+  <h2><span lang="en">The limits, said plainly</span><span lang="vi">Giới hạn, nói thẳng</span></h2>
+  <p>
+    <span lang="en">This is JavaScript only. A WebView, which is most SSO and payment flows, a native networking module and the image loader are not <code>fetch</code> or <code>XMLHttpRequest</code>, so they do not appear. There is no console or Redux; those still need a debug build. Times are measured around the call in JavaScript, so they include time the JavaScript thread was busy: what the app experienced, not the network alone.</span>
+    <span lang="vi">Chỉ bắt được request từ JavaScript. WebView (phần lớn luồng SSO và thanh toán), module network native và trình tải ảnh không phải <code>fetch</code> hay <code>XMLHttpRequest</code>, nên không hiện. Không có console hay Redux; hai mục này vẫn cần bản debug. Thời gian được đo quanh lời gọi trong JavaScript, nên gồm cả lúc luồng JavaScript bận: đó là thứ app cảm nhận, không chỉ riêng mạng.</span>
+  </p>
+  <p>
+    <span lang="en">And the important one: <code>trackNetwork()</code> sends headers and bodies verbatim, Authorization included. That is the point of it, and it is also why it belongs in a build made for inspecting, never in one that goes to the store. Gate it behind a build flag.</span>
+    <span lang="vi">Và điều quan trọng nhất: <code>trackNetwork()</code> gửi nguyên văn headers và body, kể cả Authorization. Đó chính là mục đích của nó, và cũng là lý do nó chỉ nên nằm trong bản build để kiểm tra, không bao giờ trong bản lên store. Hãy chặn nó bằng một cờ build.</span>
+  </p>
+
+  <div class="next">
+    <p>
+      <span lang="en">DevX is free and open source (MIT), for Apple Silicon Macs on macOS 14 or newer. The SDK lives in <code>sdk/react-native</code>.</span>
+      <span lang="vi">DevX miễn phí và mã nguồn mở (MIT), cho máy Mac Apple Silicon chạy macOS 14 trở lên. SDK nằm trong <code>sdk/react-native</code>.</span>
+    </p>
+    <a class="btn solid" href="../../#install"><span lang="en">Install DevX</span><span lang="vi">Cài DevX</span></a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <span>DevX · MIT License</span>
+  <span><a href="../../">ky0-nguyen.github.io/devx</a> · <a href="https://github.com/Ky0-Nguyen/devx">GitHub</a></span>
+</footer>
+<script src="../lang.js"></script>
+</body>
+</html>

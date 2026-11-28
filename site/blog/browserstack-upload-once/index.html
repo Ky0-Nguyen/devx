@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-title-en="Upload the build once · DevX blog" data-title-vi="Upload bản build một lần · DevX blog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upload the build once · DevX blog</title>
+<meta name="description" content="BrowserStack keeps an uploaded app for 30 days, but DevX used to forget it the moment you switched tabs. DevX 0.6.1 remembers the build, lists what BrowserStack still holds, and takes a bs:// URL from CI.">
+<meta property="og:title" content="Upload the build once">
+<meta property="og:description" content="DevX 0.6.1 remembers the BrowserStack build in use, lists uploads from the last 30 days, and takes a bs:// URL from CI.">
+<meta property="og:image" content="https://ky0-nguyen.github.io/devx/media/emulator.jpg">
+<meta property="og:type" content="article">
+<meta name="author" content="Tuan Nguyen, Technical Lead, Yum! Brands">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090c0a'/%3E%3Crect x='7' y='8' width='4' height='16' fill='%234fee78'/%3E%3Crect x='14' y='13' width='4' height='11' fill='%234fee78' opacity='.7'/%3E%3Crect x='21' y='17' width='4' height='7' fill='%234fee78' opacity='.45'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../blog.css">
+</head>
+<body>
+
+<nav>
+  <div class="bar">
+    <a class="logo" href="../../"><i></i>DEVX</a>
+    <div class="links">
+      <a href="../" aria-current="page">Blog</a>
+      <a class="wide" href="../../#install"><span lang="en">Install</span><span lang="vi">Cài đặt</span></a>
+      <a class="wide" href="https://github.com/Ky0-Nguyen/devx">GitHub</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="vi" aria-pressed="false">VI</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<article>
+  <div class="eyebrow"><span lang="en">DevX 0.6.1</span><span lang="vi">DevX 0.6.1</span></div>
+  <h1><span lang="en">Upload the build once</span><span lang="vi">Upload bản build một lần</span></h1>
+  <p class="dek">
+    <span lang="en">BrowserStack keeps an uploaded app for 30 days. DevX forgot it as soon as you switched tabs, so every real-device session started with uploading the same file again. 0.6.1 fixes that, and the interesting part is how to recognise “the same build” at all.</span>
+    <span lang="vi">BrowserStack giữ app đã upload trong 30 ngày. Vậy mà DevX quên nó ngay khi bạn chuyển tab, nên mỗi phiên test trên máy thật lại bắt đầu bằng việc upload lại đúng file đó. Bản 0.6.1 sửa chuyện này, và phần thú vị là làm sao nhận ra đâu là “cùng một bản build”.</span>
+  </p>
+  <div class="meta"><strong>Tuan Nguyen</strong> · Technical Lead, Yum! Brands · 2026-11-28 · <span lang="en">3 min read</span><span lang="vi">3 phút đọc</span></div>
+
+  <h2><span lang="en">The App panel</span><span lang="vi">Bảng App</span></h2>
+  <p>
+    <span lang="en"><em>Emulator › BrowserStack</em> now has an <strong>App</strong> panel:</span>
+    <span lang="vi"><em>Emulator › BrowserStack</em> giờ có bảng <strong>App</strong>:</span>
+  </p>
+  <ul>
+    <li><span lang="en"><strong>The build in use is remembered</strong> across tabs and launches.</span><span lang="vi"><strong>Bản build đang dùng được nhớ</strong> qua các tab và các lần mở DevX.</span></li>
+    <li><span lang="en"><strong>load uploaded apps</strong> lists what BrowserStack still holds from the last 30 days, for App Automate and App Live, with the days left. It runs by itself when the panel opens, and <strong>use</strong> picks one.</span><span lang="vi"><strong>load uploaded apps</strong> liệt kê những gì BrowserStack còn giữ trong 30 ngày qua, cho cả App Automate và App Live, kèm số ngày còn lại. Nó tự chạy khi mở bảng, và <strong>use</strong> để chọn một bản.</span></li>
+    <li><span lang="en"><strong>A <code>bs://</code> URL from CI</strong> can be pasted and used.</span><span lang="vi"><strong>Dán <code>bs://</code> URL từ CI</strong> vào là dùng được.</span></li>
+    <li><span lang="en">An optional <strong>custom id</strong> names the App Automate upload.</span><span lang="vi"><strong>custom id</strong> (tuỳ chọn) đặt tên cho bản upload lên App Automate.</span></li>
+    <li><span lang="en">When the build in use is past its 30 days, the panel says so and asks for a new upload, instead of failing at session start.</span><span lang="vi">Khi bản build đang dùng đã quá 30 ngày, bảng nói rõ và đề nghị upload lại, thay vì để phiên test lỗi lúc khởi động.</span></li>
+  </ul>
+
+  <h2><span lang="en">Every React Native build is “app-release.apk 1.0”</span><span lang="vi">Bản build React Native nào cũng là “app-release.apk 1.0”</span></h2>
+  <p>
+    <span lang="en">DevX uploads to App Automate and App Live at once, and each product keeps its own copy with its own <code>bs://</code> URL. To show one row per build, the two uploads have to be paired. File name and version cannot do it: a React Native release build is <code>app-release.apk</code>, version <code>1.0</code>, every single time unless someone changes it.</span>
+    <span lang="vi">DevX upload lên App Automate và App Live cùng lúc, và mỗi sản phẩm giữ một bản riêng với <code>bs://</code> URL riêng. Muốn mỗi bản build hiện thành một dòng thì phải ghép hai bản upload lại với nhau. Tên file và version không làm được: bản release React Native lúc nào cũng là <code>app-release.apk</code>, version <code>1.0</code>, trừ khi có người đổi.</span>
+  </p>
+  <p>
+    <span lang="en">So an App Live upload joins the App Automate upload of the same name and version made closest in time, within 15 minutes. Anything that does not pair stands alone, rather than being merged with a build it only shares a name with. “Days left” rounds a part day up: an upload with 2 hours left shows 1 day, not 0.</span>
+    <span lang="vi">Vì vậy một bản upload App Live được ghép với bản App Automate cùng tên, cùng version, có thời điểm upload gần nhất, trong vòng 15 phút. Bản nào không ghép được thì đứng riêng, thay vì bị gộp với một bản build chỉ trùng tên. “Số ngày còn lại” làm tròn lên: bản upload còn 2 tiếng thì hiện 1 ngày, không phải 0.</span>
+  </p>
+
+  <h2><span lang="en">From CI</span><span lang="vi">Từ CI</span></h2>
+  <p>
+    <span lang="en">If CI already uploads the build, there is no reason to upload it again from a laptop. Give it a custom id there, and paste the <code>bs://</code> URL it prints into the App panel, or simply pick it from <strong>load uploaded apps</strong>:</span>
+    <span lang="vi">Nếu CI đã upload bản build, không có lý do gì upload lại từ laptop. Đặt custom id ở đó, rồi dán <code>bs://</code> URL mà nó in ra vào bảng App, hoặc chọn luôn trong <strong>load uploaded apps</strong>:</span>
+  </p>
+<pre><code><span class="c"># <span lang="en">in CI, with credentials from its secret store</span><span lang="vi">trong CI, credentials lấy từ kho secret của nó</span></span>
+curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
+  -X POST https://api-cloud.browserstack.com/app-automate/upload \
+  -F "file=@android/app/build/outputs/apk/release/app-release.apk" \
+  -F "custom_id=shop-release"
+<span class="c"># <span lang="en">→ {"app_url":"bs://…", "custom_id":"shop-release", …}</span><span lang="vi">→ {"app_url":"bs://…", "custom_id":"shop-release", …}</span></span></code></pre>
+  <p>
+    <span lang="en">A custom id is letters, digits, <code>.</code>, <code>-</code> and <code>_</code>, at most 100. BrowserStack drops other characters itself; DevX drops them before uploading so the id you see is the id that is stored.</span>
+    <span lang="vi">Custom id gồm chữ, số, <code>.</code>, <code>-</code> và <code>_</code>, tối đa 100 ký tự. BrowserStack tự bỏ các ký tự khác; DevX bỏ chúng trước khi upload để id bạn thấy đúng là id được lưu.</span>
+  </p>
+
+  <h2><span lang="en">What is stored</span><span lang="vi">Những gì được lưu</span></h2>
+  <p>
+    <span lang="en">Only the <code>bs://</code> URLs, the build’s name and its upload time. Never a credential: the username and access key come from the environment or the macOS Keychain, as before. One more rename while we were here: <em>load recent builds</em> is now <strong>load test runs</strong>, because it lists App Automate’s past test runs (BrowserStack calls them builds), not app files.</span>
+    <span lang="vi">Chỉ các <code>bs://</code> URL, tên bản build và thời điểm upload. Không bao giờ lưu credentials: username và access key vẫn lấy từ biến môi trường hoặc Keychain của macOS như trước. Nhân tiện đổi thêm một tên: <em>load recent builds</em> giờ là <strong>load test runs</strong>, vì nó liệt kê các lần chạy test trước đây của App Automate (BrowserStack gọi chúng là build), không phải file app.</span>
+  </p>
+
+  <div class="next">
+    <p>
+      <span lang="en">DevX is free and open source (MIT), for Apple Silicon Macs on macOS 14 or newer. BrowserStack details are in <code>docs/browserstack.md</code>.</span>
+      <span lang="vi">DevX miễn phí và mã nguồn mở (MIT), cho máy Mac Apple Silicon chạy macOS 14 trở lên. Chi tiết về BrowserStack nằm trong <code>docs/browserstack.md</code>.</span>
+    </p>
+    <a class="btn solid" href="../../#install"><span lang="en">Install DevX</span><span lang="vi">Cài DevX</span></a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <span>DevX · MIT License</span>
+  <span><a href="../../">ky0-nguyen.github.io/devx</a> · <a href="https://github.com/Ky0-Nguyen/devx">GitHub</a></span>
+</footer>
+<script src="../lang.js"></script>
+</body>
+</html>
